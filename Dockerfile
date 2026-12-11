@@ -2,7 +2,7 @@ FROM python:3.11-slim
 
 RUN apt-get update && apt-get install -y --no-install-recommends \
     build-essential pkg-config python3-dev \
-    ffmpeg libcairo2-dev libpango1.0-dev \
+    ffmpeg libcairo2-dev libpango1.0-dev dvisvgm \
     texlive texlive-latex-extra texlive-fonts-recommended tipa \
     && rm -rf /var/lib/apt/lists/*
 
