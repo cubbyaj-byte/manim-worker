@@ -1,6 +1,5 @@
-import subprocess, tempfile, os, gc
+import subprocess, tempfile, os, base64, gc
 from fastapi import FastAPI
-from fastapi.responses import Response, JSONResponse
 from fastapi.middleware.cors import CORSMiddleware
 
 app = FastAPI()
@@ -35,16 +34,12 @@ def render_manim(item: dict):
         ]
         res = subprocess.run(cmd, capture_output=True, text=True)
         if res.returncode != 0:
-            return JSONResponse(status_code=400, content={"error": res.stderr})
+            return {"error": res.stderr}
         for root, _, files in os.walk(os.path.join(tmpdir, "videos")):
             for file in files:
                 if file.endswith(".mp4"):
                     with open(os.path.join(root, file), "rb") as vf:
-                        video_bytes = vf.read()
+                        b64 = base64.b64encode(vf.read()).decode("utf-8")
                     gc.collect()
-                    return Response(
-                        content=video_bytes,
-                        media_type="video/mp4",
-                        headers={"Content-Disposition": 'attachment; filename="manim-animation.mp4"'}
-                    )
-    return JSONResponse(status_code=500, content={"error": "No video generated"})
+                    return {"video_base64": b64}
+    return {"error": "No video generated"}
