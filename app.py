@@ -3,7 +3,12 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 app = FastAPI()
-app.add_middleware(CORSMiddleware, allow_origins=["*"], allow_methods=["*"], allow_headers=["*"])
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["*"],
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
 
 @app.get("/")
 def health():
@@ -14,7 +19,7 @@ def render_manim(item: dict):
     gc.collect()
     code = item.get("code", "")
     quality = item.get("quality", "l")
-    
+
     code = code.replace("from manim_slides import Slide", "")
     code = code.replace("(Slide):", "(Scene):")
     code = code.replace("self.next_slide()", "self.wait(0.5)")
@@ -23,18 +28,20 @@ def render_manim(item: dict):
         script_path = os.path.join(tmpdir, "scene.py")
         with open(script_path, "w") as f:
             f.write(code)
+
         cmd = [
             "manim",
             f"-q{quality}",
             "--disable_caching",
-            "--flush_cache",
-            "--media_dir", tmpdir,
+            "--media_dir",
+            tmpdir,
             script_path,
-            "GeneratedScene"
+            "GeneratedScene",
         ]
         res = subprocess.run(cmd, capture_output=True, text=True)
         if res.returncode != 0:
             return {"error": res.stderr}
+
         for root, _, files in os.walk(os.path.join(tmpdir, "videos")):
             for file in files:
                 if file.endswith(".mp4"):
@@ -42,4 +49,5 @@ def render_manim(item: dict):
                         b64 = base64.b64encode(vf.read()).decode("utf-8")
                     gc.collect()
                     return {"video_base64": b64}
+
     return {"error": "No video generated"}
