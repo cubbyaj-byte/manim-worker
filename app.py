@@ -94,6 +94,13 @@ def _compile_manim(code: str, quality: str = "l"):
     code = code.replace("(Slide):", "(Scene):")
     code = code.replace("self.next_slide()", "self.wait(0.5)")
 
+    # Auto-fix single-argument Transform(obj) calls missing a target object
+    code = re.sub(
+        r"\b(?:ReplacementTransform|Transform|FadeTransform|ClockwiseTransform|CounterclockwiseTransform)\(\s*([A-Za-z0-9_]+)\s*\)",
+        r"Indicate(\1)",
+        code
+    )
+
     if "import numpy as np" not in code:
         code = "import numpy as np\n" + code
 
