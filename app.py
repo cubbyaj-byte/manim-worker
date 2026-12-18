@@ -1,4 +1,4 @@
-import subprocess, tempfile, os, base64, gc
+import subprocess, tempfile, os, base64, gc, re
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
@@ -24,6 +24,12 @@ def render_manim(item: dict):
     code = code.replace("(Slide):", "(Scene):")
     code = code.replace("self.next_slide()", "self.wait(0.5)")
 
+    if "import numpy as np" not in code:
+        code = "import numpy as np\n" + code
+
+    match = re.search(r"class\s+([A-Za-z0-9_]+)\s*\(\s*(?:ThreeDScene|MovingCameraScene|ZoomedScene|Scene)\s*\)", code)
+    scene_name = match.group(1) if match else "GeneratedScene"
+
     with tempfile.TemporaryDirectory() as tmpdir:
         script_path = os.path.join(tmpdir, "scene.py")
         with open(script_path, "w") as f:
@@ -36,7 +42,7 @@ def render_manim(item: dict):
             "--media_dir",
             tmpdir,
             script_path,
-            "GeneratedScene",
+            scene_name,
         ]
         res = subprocess.run(cmd, capture_output=True, text=True)
         if res.returncode != 0:
